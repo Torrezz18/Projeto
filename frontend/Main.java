@@ -6,8 +6,8 @@ import backend.Habitante;
 import backend.Sistema;
 
 /**
- * Ponto de entrada da Etapa 3: inicializa o Sistema central,
- * permite a autenticação do Administrador e dá acesso ao MenuAdministrador.
+ * Ponto de entrada da Etapa 4: autenticação de Gestor de Colónia e Administrador
+ * com acesso aos respetivos menus.
  */
 public class Main {
 
@@ -24,18 +24,22 @@ public class Main {
         int opcao;
         do {
             consola.imprimirCabecalho("SISTEMA DE GESTÃO DE COLÓNIAS E MISSÕES PLANETÁRIAS");
-            consola.escreverLinha("  1. Autenticar-se como Administrador");
-            consola.escreverLinha("  2. Consultar contas registadas no sistema (Ajuda de Login)");
+            consola.escreverLinha("  1. Autenticar-se como Gestor de Colónia");
+            consola.escreverLinha("  2. Autenticar-se como Administrador");
+            consola.escreverLinha("  3. Consultar contas registadas no sistema (Ajuda de Login)");
             consola.escreverLinha("  0. Sair");
             consola.imprimirSeparador();
 
-            opcao = consola.lerInteiro("Escolha uma opção: ", 0, 2);
+            opcao = consola.lerInteiro("Escolha uma opção: ", 0, 3);
 
             switch (opcao) {
                 case 1:
-                    loginAdministrador();
+                    loginGestor();
                     break;
                 case 2:
+                    loginAdministrador();
+                    break;
+                case 3:
                     mostrarContasRegistadas();
                     break;
                 case 0:
@@ -45,6 +49,22 @@ public class Main {
                     break;
             }
         } while (opcao != 0);
+    }
+
+    private void loginGestor() {
+        consola.imprimirSubcabecalho("AUTENTICAÇÃO DE GESTOR DE COLÓNIA");
+        String identificador = consola.lerStringNaoVazia("Email ou ID do Gestor: ");
+        String password = consola.lerStringNaoVazia("Password: ");
+
+        GestorColonia gestor = sistema.autenticarGestor(identificador, password);
+        if (gestor == null) {
+            consola.escreverErro("Credenciais inválidas.");
+            consola.pausar();
+            return;
+        }
+
+        consola.escreverSucesso("Bem-vindo(a), " + gestor.getNome() + "!");
+        new MenuGestor(sistema, consola, gestor).executar();
     }
 
     private void loginAdministrador() {

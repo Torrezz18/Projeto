@@ -9,8 +9,8 @@ import java.util.Map;
 
 /**
  * Classe central do back-end que agrega os contentores das entidades do sistema
- * e assegura a autenticação, validação de unicidade (emails e colónias) e gestão
- * de colónias, habitantes, gestores e administradores.
+ * e assegura a autenticação, validação de unicidade (emails, colónias e missões)
+ * e gestão de colónias, habitantes, gestores, administradores e missões.
  */
 public class Sistema implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -19,6 +19,7 @@ public class Sistema implements Serializable {
     private Map<Integer, Habitante> habitantes;
     private Map<Integer, GestorColonia> gestores;
     private Map<Integer, Administrador> administradores;
+    private Map<Integer, Missao> missoes;
 
     /**
      * Construtor por omissão/defeito que inicializa os contentores.
@@ -28,22 +29,17 @@ public class Sistema implements Serializable {
         this.habitantes = new HashMap<>();
         this.gestores = new HashMap<>();
         this.administradores = new HashMap<>();
+        this.missoes = new HashMap<>();
     }
 
     // =========================================================================
     // 1. AUTENTICAÇÃO E UNICIDADE DE EMAILS
     // =========================================================================
 
-    /**
-     * Verifica se um email já está registado em qualquer perfil do sistema.
-     */
     public boolean emailJaRegistado(String email) {
         return emailJaRegistadoExceto(email, null);
     }
 
-    /**
-     * Verifica se um email já está registado noutro utilizador que não o próprio.
-     */
     public boolean emailJaRegistadoExceto(String email, Utilizador proprio) {
         if (email == null) {
             return false;
@@ -68,9 +64,6 @@ public class Sistema implements Serializable {
         return false;
     }
 
-    /**
-     * Autentica um Habitante por email institucional ou ID e password.
-     */
     public Habitante autenticarHabitante(String identificador, String password) {
         if (identificador == null || password == null) {
             return null;
@@ -92,9 +85,6 @@ public class Sistema implements Serializable {
         return null;
     }
 
-    /**
-     * Autentica um Gestor de Colónia por email ou ID e password.
-     */
     public GestorColonia autenticarGestor(String identificador, String password) {
         if (identificador == null || password == null) {
             return null;
@@ -116,9 +106,6 @@ public class Sistema implements Serializable {
         return null;
     }
 
-    /**
-     * Autentica um Administrador por email ou ID e password.
-     */
     public Administrador autenticarAdministrador(String identificador, String password) {
         if (identificador == null || password == null) {
             return null;
@@ -173,18 +160,24 @@ public class Sistema implements Serializable {
     }
 
     public List<Colonia> listarColonias() {
+        sincronizarContadoresMissoes();
         List<Colonia> lista = new ArrayList<>(colonias.values());
         Collections.sort(lista);
         return lista;
     }
 
     /**
-     * Remove uma colónia apenas se não tiver habitantes associados.
+     * Remove uma colónia apenas se não tiver habitantes nem missões associadas.
      */
     public boolean removerColonia(int idColonia) {
         Colonia c = colonias.get(idColonia);
         if (c == null || !c.getHabitantes().isEmpty()) {
             return false;
+        }
+        for (Missao m : missoes.values()) {
+            if (m.getColonia() != null && m.getColonia().getId() == idColonia) {
+                return false;
+            }
         }
         colonias.remove(idColonia);
         return true;
@@ -266,6 +259,11 @@ public class Sistema implements Serializable {
         if (h.getColonia() != null) {
             h.getColonia().removerHabitante(idHabitante);
         }
+        for (Missao m : missoes.values()) {
+            if (m.getEstado() != EstadoMissao.CONCLUIDA) {
+                m.removerParticipante(idHabitante);
+            }
+        }
         habitantes.remove(idHabitante);
         return true;
     }
@@ -290,14 +288,23 @@ public class Sistema implements Serializable {
     }
 
     public List<GestorColonia> listarGestores() {
+        sincronizarContadoresMissoes();
         List<GestorColonia> lista = new ArrayList<>(gestores.values());
         Collections.sort(lista);
         return lista;
     }
 
+    /**
+     * Remove um gestor apenas se não estiver a supervisionar missões.
+     */
     public boolean removerGestor(int idGestor) {
         if (!gestores.containsKey(idGestor)) {
             return false;
+        }
+        for (Missao m : missoes.values()) {
+            if (m.getGestorResponsavel() != null && m.getGestorResponsavel().getId() == idGestor) {
+                return false;
+            }
         }
         gestores.remove(idGestor);
         return true;
@@ -325,39 +332,194 @@ public class Sistema implements Serializable {
     }
 
     // =========================================================================
-    // 5. DADOS INICIAIS BASE (PRIMEIRO ARRANQUE)
+    // 5. GESTÃO DE MISSÕES
     // =========================================================================
 
-    /**
-     * Popula o sistema com uma conta de Administrador padrão e entidades iniciais
-     * para facilitar os testes do sistema.
-     */
+    public Missao criarMissao(String designacao, String objetivo, int idColonia, int idGestor) {
+        Colonia colonia = colonias.get(idColonia);
+        GestorColonia gestor = gestores.get(idGestor);
+        if (colonia == null || gestor == null
+                || designacao == null || designacao.trim().isEmpty()
+                || objetivo == null || objetivo.trim().isEmpty()) {
+            return null;
+        }
+        for (Missao m : missoes.values()) {
+            if (m.getColonia() != null && m.getColonia().getId() == idColonia
+                    && m.getDesignacao().equalsIgnoreCase(designacao.trim())) {
+                return null;
+            }
+        }
+        Missao nova = new Missao(designacao.trim(), objetivo.trim(), colonia, gestor);
+        missoes.put(nova.getId(), nova);
+        sincronizarContadoresMissoes();
+        return nova;
+    }
+
+    public Missao obterMissao(int idMissao) {
+        return missoes.get(idMissao);
+    }
+
+    public List<Missao> listarMissoes() {
+        List<Missao> lista = new ArrayList<>(missoes.values());
+        Collections.sort(lista);
+        return lista;
+    }
+
+    public List<Missao> listarMissoesPorGestor(int idGestor) {
+        List<Missao> lista = new ArrayList<>();
+        for (Missao m : missoes.values()) {
+            if (m.getGestorResponsavel() != null && m.getGestorResponsavel().getId() == idGestor) {
+                lista.add(m);
+            }
+        }
+        Collections.sort(lista);
+        return lista;
+    }
+
+    public List<Missao> listarMissoesPorColonia(int idColonia) {
+        List<Missao> lista = new ArrayList<>();
+        for (Missao m : missoes.values()) {
+            if (m.getColonia() != null && m.getColonia().getId() == idColonia) {
+                lista.add(m);
+            }
+        }
+        Collections.sort(lista);
+        return lista;
+    }
+
+    public List<Missao> listarMissoesPorHabitante(int idHabitante) {
+        List<Missao> lista = new ArrayList<>();
+        for (Missao m : missoes.values()) {
+            if (m.temParticipante(idHabitante)) {
+                lista.add(m);
+            }
+        }
+        Collections.sort(lista);
+        return lista;
+    }
+
+    public boolean adicionarParticipanteMissao(int idMissao, int idHabitante) {
+        Missao m = missoes.get(idMissao);
+        Habitante h = habitantes.get(idHabitante);
+        if (m == null || h == null) {
+            return false;
+        }
+        return m.adicionarParticipante(h);
+    }
+
+    public boolean removerParticipanteMissao(int idMissao, int idHabitante) {
+        Missao m = missoes.get(idMissao);
+        if (m == null) {
+            return false;
+        }
+        return m.removerParticipante(idHabitante);
+    }
+
+    public boolean alterarEstadoMissao(int idMissao, EstadoMissao novoEstado) {
+        Missao m = missoes.get(idMissao);
+        if (m == null || novoEstado == null) {
+            return false;
+        }
+        m.setEstado(novoEstado);
+        sincronizarContadoresMissoes();
+        return true;
+    }
+
+    public int contarMissoesConcluidasColonia(int idColonia) {
+        int contador = 0;
+        for (Missao m : missoes.values()) {
+            if (m.getColonia() != null && m.getColonia().getId() == idColonia
+                    && m.getEstado() == EstadoMissao.CONCLUIDA) {
+                contador++;
+            }
+        }
+        return contador;
+    }
+
+    public int contarMissoesSupervisionadasGestor(int idGestor) {
+        int contador = 0;
+        for (Missao m : missoes.values()) {
+            if (m.getGestorResponsavel() != null && m.getGestorResponsavel().getId() == idGestor) {
+                contador++;
+            }
+        }
+        return contador;
+    }
+
+    public int contarMissoesPorEstado(EstadoMissao estado) {
+        int contador = 0;
+        for (Missao m : missoes.values()) {
+            if (m.getEstado() == estado) {
+                contador++;
+            }
+        }
+        return contador;
+    }
+
+    public void sincronizarContadoresMissoes() {
+        for (Colonia c : colonias.values()) {
+            c.setNumeroMissoesConcluidas(contarMissoesConcluidasColonia(c.getId()));
+        }
+        for (GestorColonia g : gestores.values()) {
+            g.setNumeroMissoesSupervisionadas(contarMissoesSupervisionadasGestor(g.getId()));
+        }
+    }
+
+    // =========================================================================
+    // 6. DADOS INICIAIS BASE (PRIMEIRO ARRANQUE)
+    // =========================================================================
+
     public void carregarDadosBaseIniciais() {
         colonias.clear();
         habitantes.clear();
         gestores.clear();
         administradores.clear();
+        missoes.clear();
 
         Colonia.setProximoId(1);
         Habitante.setProximoId(1);
         GestorColonia.setProximoId(1);
         Administrador.setProximoId(1);
+        Missao.setProximoId(1);
 
         registarAdministrador("Administrador Principal", "admin@colonias.pt", "admin123");
 
         Colonia cMarte = criarColonia("Olympus Base", "Marte");
         Colonia cEuropa = criarColonia("Galileo Station", "Europa (Júpiter)");
 
-        registarGestor("Comandante Sofia Martins", "sofia.gestor@colonias.pt", "1234");
-        registarGestor("Diretor Carlos Ferreira", "carlos.gestor@colonias.pt", "1234");
+        GestorColonia g1 = registarGestor("Comandante Sofia Martins", "sofia.gestor@colonias.pt", "1234");
+        GestorColonia g2 = registarGestor("Diretor Carlos Ferreira", "carlos.gestor@colonias.pt", "1234");
 
-        registarCientista("Dra. Ana Silva", "ana.silva@colonias.pt", "1234",
+        Cientista h1 = registarCientista("Dra. Ana Silva", "ana.silva@colonias.pt", "1234",
                 cMarte.getId(), "Astrobiologia e Geologia Planetária");
-        registarEngenheiro("Eng. Pedro Costa", "pedro.costa@colonias.pt", "1234",
+        Engenheiro h2 = registarEngenheiro("Eng. Pedro Costa", "pedro.costa@colonias.pt", "1234",
                 cMarte.getId(), "Sistemas de Suporte de Vida e Energia Solar");
-        registarExplorador("Rui Oliveira", "rui.oliveira@colonias.pt", "1234",
+        Explorador h3 = registarExplorador("Rui Oliveira", "rui.oliveira@colonias.pt", "1234",
                 cMarte.getId());
-        registarCientista("Dr. Miguel Santos", "miguel.santos@colonias.pt", "1234",
+        Cientista h4 = registarCientista("Dr. Miguel Santos", "miguel.santos@colonias.pt", "1234",
                 cEuropa.getId(), "Oceanografia Subglacial");
+
+        Missao m1 = criarMissao("Exploração Valles Marineris",
+                "Recolha de amostras sedimentares e pesquisa de gelo subterrâneo",
+                cMarte.getId(), g1.getId());
+        adicionarParticipanteMissao(m1.getId(), h1.getId());
+        adicionarParticipanteMissao(m1.getId(), h2.getId());
+        adicionarParticipanteMissao(m1.getId(), h3.getId());
+        alterarEstadoMissao(m1.getId(), EstadoMissao.CONCLUIDA);
+
+        Missao m2 = criarMissao("Manutenção Atmosférica Domo Norte",
+                "Estudo das tempestades de poeira e reforço dos filtros de oxigénio",
+                cMarte.getId(), g1.getId());
+        adicionarParticipanteMissao(m2.getId(), h2.getId());
+        adicionarParticipanteMissao(m2.getId(), h3.getId());
+        alterarEstadoMissao(m2.getId(), EstadoMissao.EM_CURSO);
+
+        Missao m3 = criarMissao("Sondagem Oceânica Subglacial",
+                "Perfuração da crosta de gelo e análise química da água líquida",
+                cEuropa.getId(), g2.getId());
+        adicionarParticipanteMissao(m3.getId(), h4.getId());
+        alterarEstadoMissao(m3.getId(), EstadoMissao.PLANEADA);
+
+        sincronizarContadoresMissoes();
     }
 }

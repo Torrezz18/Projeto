@@ -2,14 +2,16 @@ package frontend;
 
 import backend.Administrador;
 import backend.Colonia;
+import backend.EstadoMissao;
 import backend.GestorColonia;
 import backend.Habitante;
+import backend.Missao;
 import backend.Sistema;
 import java.util.List;
 
 /**
  * Menu de interação em modo texto para o perfil Administrador.
- * Permite gerir habitantes, gestores, administradores e colónias.
+ * Permite gerir habitantes, gestores, administradores, colónias e monitorizar missões.
  */
 public class MenuAdministrador {
 
@@ -26,13 +28,15 @@ public class MenuAdministrador {
     public void executar() {
         int opcao;
         do {
+            sistema.sincronizarContadoresMissoes();
             consola.imprimirCabecalho("MENU DO ADMINISTRADOR - " + adminAutenticado.getNome());
             consola.escreverLinha("  1. Adicionar / Remover Habitantes e Gestores");
             consola.escreverLinha("  2. Criar e Gerir Colónias");
+            consola.escreverLinha("  3. Monitorizar Progresso das Missões");
             consola.escreverLinha("  0. Terminar sessão");
             consola.imprimirSeparador();
 
-            opcao = consola.lerInteiro("Escolha uma opção: ", 0, 2);
+            opcao = consola.lerInteiro("Escolha uma opção: ", 0, 3);
 
             switch (opcao) {
                 case 1:
@@ -40,6 +44,9 @@ public class MenuAdministrador {
                     break;
                 case 2:
                     menuColonias();
+                    break;
+                case 3:
+                    monitorizarMissoes();
                     break;
                 case 0:
                     consola.escreverLinha("Sessão de administrador terminada.");
@@ -222,7 +229,7 @@ public class MenuAdministrador {
         if (sistema.removerGestor(idGestor)) {
             consola.escreverSucesso("Gestor removido com sucesso.");
         } else {
-            consola.escreverErro("Gestor não encontrado com esse ID.");
+            consola.escreverErro("Não é possível remover (gestor inexistente ou com missões associadas).");
         }
         consola.pausar();
     }
@@ -354,13 +361,16 @@ public class MenuAdministrador {
         consola.imprimirSeparador();
 
         List<Habitante> habitantes = colonia.getHabitantes();
-        if (habitantes.isEmpty()) {
-            consola.escreverLinha("Sem habitantes registados nesta colónia.");
-        } else {
-            consola.escreverLinha("Habitantes:");
-            for (Habitante h : habitantes) {
-                consola.escreverLinha("  - " + h.toString());
-            }
+        consola.escreverLinha("Habitantes (" + habitantes.size() + "):");
+        for (Habitante h : habitantes) {
+            consola.escreverLinha("  - " + h.toString());
+        }
+        consola.imprimirSeparador();
+
+        List<Missao> missoes = sistema.listarMissoesPorColonia(idColonia);
+        consola.escreverLinha("Missões (" + missoes.size() + "):");
+        for (Missao m : missoes) {
+            consola.escreverLinha("  - " + m.toString());
         }
         consola.pausar();
     }
@@ -418,7 +428,28 @@ public class MenuAdministrador {
         if (sistema.removerColonia(idColonia)) {
             consola.escreverSucesso("Colónia removida com sucesso.");
         } else {
-            consola.escreverErro("Não é possível remover (colónia inexistente ou com habitantes associados).");
+            consola.escreverErro("Não é possível remover (colónia inexistente ou com habitantes/missões associados).");
+        }
+        consola.pausar();
+    }
+
+    private void monitorizarMissoes() {
+        consola.imprimirSubcabecalho("PROGRESSO DAS MISSÕES DO SISTEMA");
+        int planeadas = sistema.contarMissoesPorEstado(EstadoMissao.PLANEADA);
+        int emCurso = sistema.contarMissoesPorEstado(EstadoMissao.EM_CURSO);
+        int concluidas = sistema.contarMissoesPorEstado(EstadoMissao.CONCLUIDA);
+
+        consola.escreverLinha(String.format("Resumo: Planeadas = %d | Em curso = %d | Concluídas = %d",
+                planeadas, emCurso, concluidas));
+        consola.imprimirSeparador();
+
+        List<Missao> missoes = sistema.listarMissoes();
+        if (missoes.isEmpty()) {
+            consola.escreverLinha("Não existem missões registadas.");
+        } else {
+            for (Missao m : missoes) {
+                consola.escreverLinha("  " + m.toString());
+            }
         }
         consola.pausar();
     }
