@@ -26,10 +26,11 @@ public class Cientista extends Habitante {
      * @param nome           Nome completo
      * @param email          Email institucional
      * @param password       Password de acesso
+     * @param colonia        Colónia a que pertence
      * @param areaCientifica Área científica principal
      */
-    public Cientista(String nome, String email, String password, String areaCientifica) {
-        super(nome, email, password, "Cientista");
+    public Cientista(String nome, String email, String password, Colonia colonia, String areaCientifica) {
+        super(nome, email, password, "Cientista", colonia);
         this.areaCientifica = (areaCientifica != null) ? areaCientifica.trim() : "";
     }
 

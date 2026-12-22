@@ -22,9 +22,10 @@ public class Explorador extends Habitante {
      * @param nome     Nome completo
      * @param email    Email institucional
      * @param password Password de acesso
+     * @param colonia  Colónia a que pertence
      */
-    public Explorador(String nome, String email, String password) {
-        super(nome, email, password, "Explorador");
+    public Explorador(String nome, String email, String password, Colonia colonia) {
+        super(nome, email, password, "Explorador", colonia);
     }
 
     /**

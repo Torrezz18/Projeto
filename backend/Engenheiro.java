@@ -26,10 +26,11 @@ public class Engenheiro extends Habitante {
      * @param nome                 Nome completo
      * @param email                Email institucional
      * @param password             Password de acesso
+     * @param colonia              Colónia a que pertence
      * @param especialidadeTecnica Especialidade técnica principal
      */
-    public Engenheiro(String nome, String email, String password, String especialidadeTecnica) {
-        super(nome, email, password, "Engenheiro");
+    public Engenheiro(String nome, String email, String password, Colonia colonia, String especialidadeTecnica) {
+        super(nome, email, password, "Engenheiro", colonia);
         this.especialidadeTecnica = (especialidadeTecnica != null) ? especialidadeTecnica.trim() : "";
     }
 
