@@ -318,6 +318,12 @@ public class MenuGestor {
             return;
         }
 
+        if (missao.getEstado() == EstadoMissao.CONCLUIDA) {
+            consola.escreverErro("Uma missão concluída não pode ser reaberta.");
+            consola.pausar();
+            return;
+        }
+
         consola.escreverLinha("Estado atual: " + missao.getEstado().getDescricao());
         consola.escreverLinha("1. Planeada | 2. Em curso | 3. Concluída");
         int opEstado = consola.lerInteiro("Novo estado (1-3): ", 1, 3);
@@ -359,7 +365,11 @@ public class MenuGestor {
 
         String novaDesig = consola.lerStringOpcional("Nova Designação [" + missao.getDesignacao() + "]: ");
         if (!novaDesig.isEmpty()) {
-            missao.setDesignacao(novaDesig);
+            if (sistema.existeDesignacaoNaColonia(novaDesig, missao)) {
+                consola.escreverErro("Já existe uma missão com essa designação na colónia. Designação mantida.");
+            } else {
+                missao.setDesignacao(novaDesig);
+            }
         }
         String novoObj = consola.lerStringOpcional("Novo Objetivo [" + missao.getObjetivo() + "]: ");
         if (!novoObj.isEmpty()) {

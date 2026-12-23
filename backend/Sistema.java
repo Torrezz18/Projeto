@@ -1,6 +1,15 @@
 package backend;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
 import java.io.Serializable;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -22,6 +31,14 @@ public class Sistema implements Serializable {
     private Map<Integer, Administrador> administradores;
     private Map<Integer, Missao> missoes;
     private Map<Integer, Descoberta> descobertas;
+
+    // Os contadores de IDs são static e não são serializados: ficam guardados aqui.
+    private int proximoIdColonia;
+    private int proximoIdHabitante;
+    private int proximoIdGestorColonia;
+    private int proximoIdAdministrador;
+    private int proximoIdMissao;
+    private int proximoIdDescoberta;
 
     /**
      * Construtor por omissão/defeito que inicializa os contentores.
@@ -358,6 +375,20 @@ public class Sistema implements Serializable {
         return nova;
     }
 
+    /**
+     * Indica se outra missão da mesma colónia já usa a designação.
+     */
+    public boolean existeDesignacaoNaColonia(String designacao, Missao propria) {
+        for (Missao m : missoes.values()) {
+            if (m != propria && m.getColonia() != null && propria.getColonia() != null
+                    && m.getColonia().getId() == propria.getColonia().getId()
+                    && m.getDesignacao().equalsIgnoreCase(designacao.trim())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public Missao obterMissao(int idMissao) {
         return missoes.get(idMissao);
     }
@@ -420,7 +451,7 @@ public class Sistema implements Serializable {
 
     public boolean alterarEstadoMissao(int idMissao, EstadoMissao novoEstado) {
         Missao m = missoes.get(idMissao);
-        if (m == null || novoEstado == null) {
+        if (m == null || novoEstado == null || m.getEstado() == EstadoMissao.CONCLUIDA) {
             return false;
         }
         m.setEstado(novoEstado);
@@ -556,8 +587,68 @@ public class Sistema implements Serializable {
     }
 
     // =========================================================================
-    // 7. DADOS INICIAIS BASE (PRIMEIRO ARRANQUE)
+    // 7. PERSISTÊNCIA DE DADOS
     // =========================================================================
+
+    /**
+     * Grava o estado do sistema. Escreve primeiro num ficheiro temporário,
+     * para que uma falha a meio não estrague a gravação anterior.
+     *
+     * @param ficheiro Caminho do ficheiro de dados
+     * @throws IOException se não for possível gravar
+     */
+    public void guardarDados(String ficheiro) throws IOException {
+        proximoIdColonia = Colonia.getProximoId();
+        proximoIdHabitante = Habitante.getProximoId();
+        proximoIdGestorColonia = GestorColonia.getProximoId();
+        proximoIdAdministrador = Administrador.getProximoId();
+        proximoIdMissao = Missao.getProximoId();
+        proximoIdDescoberta = Descoberta.getProximoId();
+
+        File destino = new File(ficheiro);
+        File temporario = new File(ficheiro + ".tmp");
+        try (ObjectOutputStream saida = new ObjectOutputStream(new FileOutputStream(temporario))) {
+            saida.writeObject(this);
+        }
+        try {
+            Files.move(temporario.toPath(), destino.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (AtomicMoveNotSupportedException e) {
+            Files.move(temporario.toPath(), destino.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
+    /**
+     * Recupera o estado gravado numa sessão anterior e repõe os contadores de IDs.
+     *
+     * @param ficheiro Caminho do ficheiro de dados
+     * @return o sistema recuperado
+     * @throws IOException            se o ficheiro não puder ser lido ou estiver corrompido
+     * @throws ClassNotFoundException se o ficheiro contiver classes desconhecidas
+     */
+    public static Sistema carregarDados(String ficheiro) throws IOException, ClassNotFoundException {
+        try (ObjectInputStream entrada = new ObjectInputStream(new FileInputStream(ficheiro))) {
+            Sistema sistema = (Sistema) entrada.readObject();
+            Colonia.setProximoId(sistema.proximoIdColonia);
+            Habitante.setProximoId(sistema.proximoIdHabitante);
+            GestorColonia.setProximoId(sistema.proximoIdGestorColonia);
+            Administrador.setProximoId(sistema.proximoIdAdministrador);
+            Missao.setProximoId(sistema.proximoIdMissao);
+            Descoberta.setProximoId(sistema.proximoIdDescoberta);
+            return sistema;
+        }
+    }
+
+    // =========================================================================
+    // 8. DADOS INICIAIS BASE (PRIMEIRO ARRANQUE)
+    // =========================================================================
+
+    /**
+     * Cria apenas a conta de administrador, para começar com o sistema vazio.
+     */
+    public void criarAdministradorInicial() {
+        registarAdministrador("Administrador Principal", "admin@colonias.pt", "admin123");
+    }
 
     public void carregarDadosBaseIniciais() {
         colonias.clear();
@@ -574,7 +665,7 @@ public class Sistema implements Serializable {
         Missao.setProximoId(1);
         Descoberta.setProximoId(1);
 
-        registarAdministrador("Administrador Principal", "admin@colonias.pt", "admin123");
+        criarAdministradorInicial();
 
         Colonia cMarte = criarColonia("Olympus Base", "Marte");
         Colonia cEuropa = criarColonia("Galileo Station", "Europa (Júpiter)");
