@@ -1,15 +1,12 @@
 package backend;
 
-import java.io.File;
+
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.Serializable;
-import java.nio.file.AtomicMoveNotSupportedException;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -594,8 +591,8 @@ public class Sistema implements Serializable {
     // =========================================================================
 
     /**
-     * Grava o estado do sistema. Escreve primeiro num ficheiro temporário,
-     * para que uma falha a meio não estrague a gravação anterior.
+     * Grava o estado do sistema no ficheiro indicado.
+     * 
      *
      * @param ficheiro Caminho do ficheiro de dados
      * @throws IOException se não for possível gravar
@@ -608,16 +605,8 @@ public class Sistema implements Serializable {
         proximoIdMissao = Missao.getProximoId();
         proximoIdDescoberta = Descoberta.getProximoId();
 
-        File destino = new File(ficheiro);
-        File temporario = new File(ficheiro + ".tmp");
-        try (ObjectOutputStream saida = new ObjectOutputStream(new FileOutputStream(temporario))) {
-            saida.writeObject(this);
-        }
-        try {
-            Files.move(temporario.toPath(), destino.toPath(),
-                    StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } catch (AtomicMoveNotSupportedException e) {
-            Files.move(temporario.toPath(), destino.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            try (ObjectOutputStream saida = new ObjectOutputStream(new FileOutputStream(ficheiro))) {
+        saida.writeObject(this);
         }
     }
 

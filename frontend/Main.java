@@ -68,10 +68,7 @@ public class Main {
         if (!iniciarDados()) {
             return;
         }
-        // Garante a gravação mesmo que o programa seja interrompido (ex.: Ctrl+C).
-        Thread gravacaoFinal = new Thread(() -> guardar());
-        Runtime.getRuntime().addShutdownHook(gravacaoFinal);
-
+        
         int opcao;
         do {
             consola.imprimirCabecalho("SISTEMA DE GESTÃO DE COLÓNIAS E MISSÕES PLANETÁRIAS");
