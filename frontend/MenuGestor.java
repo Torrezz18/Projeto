@@ -339,6 +339,8 @@ public class MenuGestor {
 
         if (sistema.alterarEstadoMissao(idMissao, novoEstado)) {
             consola.escreverSucesso("Estado atualizado para '" + novoEstado.getDescricao() + "'.");
+        } else if (novoEstado == EstadoMissao.PLANEADA && !sistema.listarDescobertasPorMissao(idMissao).isEmpty()) {
+            consola.escreverErro("Não é possível voltar ao estado 'Planeada' porque a missão já tem descobertas registadas.");
         } else {
             consola.escreverErro("Não foi possível atualizar o estado.");
         }
