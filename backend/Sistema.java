@@ -1,6 +1,7 @@
 package backend;
 
 import java.io.Serializable;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -20,6 +21,7 @@ public class Sistema implements Serializable {
     private Map<Integer, GestorColonia> gestores;
     private Map<Integer, Administrador> administradores;
     private Map<Integer, Missao> missoes;
+    private Map<Integer, Descoberta> descobertas;
 
     /**
      * Construtor por omissão/defeito que inicializa os contentores.
@@ -30,6 +32,7 @@ public class Sistema implements Serializable {
         this.gestores = new HashMap<>();
         this.administradores = new HashMap<>();
         this.missoes = new HashMap<>();
+        this.descobertas = new HashMap<>();
     }
 
     // =========================================================================
@@ -463,10 +466,97 @@ public class Sistema implements Serializable {
         for (GestorColonia g : gestores.values()) {
             g.setNumeroMissoesSupervisionadas(contarMissoesSupervisionadasGestor(g.getId()));
         }
+        for (Habitante h : habitantes.values()) {
+            h.setNumeroMissoesRealizadas(contarMissoesRealizadasHabitante(h.getId()));
+            h.setNumeroDescobertas(listarDescobertasPorHabitante(h.getId()).size());
+        }
     }
 
     // =========================================================================
-    // 6. DADOS INICIAIS BASE (PRIMEIRO ARRANQUE)
+    // 6. GESTÃO DE DESCOBERTAS E DADOS PESSOAIS
+    // =========================================================================
+
+    /**
+     * Regista uma descoberta numa missão já iniciada, atribuída a um participante da equipa.
+     */
+    public Descoberta registarDescoberta(TipoDescoberta tipo, String descricao, String data,
+                                         int idMissao, int idHabitante) {
+        Missao m = missoes.get(idMissao);
+        Habitante h = habitantes.get(idHabitante);
+        LocalDate dataValida = Descoberta.validarData(data);
+        if (m == null || h == null || dataValida == null
+                || m.getEstado() == EstadoMissao.PLANEADA || !m.temParticipante(idHabitante)
+                || tipo == null
+                || descricao == null || descricao.trim().isEmpty()) {
+            return null;
+        }
+        Descoberta nova = new Descoberta(tipo, descricao, dataValida, m, h);
+        descobertas.put(nova.getId(), nova);
+        sincronizarContadoresMissoes();
+        return nova;
+    }
+
+    public List<Descoberta> listarDescobertas() {
+        List<Descoberta> lista = new ArrayList<>(descobertas.values());
+        Collections.sort(lista);
+        return lista;
+    }
+
+    public List<Descoberta> listarDescobertasPorMissao(int idMissao) {
+        List<Descoberta> lista = new ArrayList<>();
+        for (Descoberta d : descobertas.values()) {
+            if (d.getMissao().getId() == idMissao) {
+                lista.add(d);
+            }
+        }
+        Collections.sort(lista);
+        return lista;
+    }
+
+    public List<Descoberta> listarDescobertasPorHabitante(int idHabitante) {
+        List<Descoberta> lista = new ArrayList<>();
+        for (Descoberta d : descobertas.values()) {
+            if (d.getAutor().getId() == idHabitante) {
+                lista.add(d);
+            }
+        }
+        Collections.sort(lista);
+        return lista;
+    }
+
+    public int contarMissoesRealizadasHabitante(int idHabitante) {
+        int contador = 0;
+        for (Missao m : missoes.values()) {
+            if (m.getEstado() == EstadoMissao.CONCLUIDA && m.temParticipante(idHabitante)) {
+                contador++;
+            }
+        }
+        return contador;
+    }
+
+    /**
+     * Atualiza os dados pessoais de um habitante. Campos vazios mantêm o valor atual.
+     *
+     * @return false se o email indicado for inválido ou já estiver em uso
+     */
+    public boolean atualizarDadosHabitante(int idHabitante, String nome, String email, String password) {
+        Habitante h = habitantes.get(idHabitante);
+        if (h == null) {
+            return false;
+        }
+        if (email != null && !email.trim().isEmpty()) {
+            if (!Utilizador.validarFormatoEmail(email) || emailJaRegistadoExceto(email, h)) {
+                return false;
+            }
+            h.setEmail(email);
+        }
+        h.setNome(nome);
+        h.setPassword(password);
+        return true;
+    }
+
+    // =========================================================================
+    // 7. DADOS INICIAIS BASE (PRIMEIRO ARRANQUE)
     // =========================================================================
 
     public void carregarDadosBaseIniciais() {
@@ -475,12 +565,14 @@ public class Sistema implements Serializable {
         gestores.clear();
         administradores.clear();
         missoes.clear();
+        descobertas.clear();
 
         Colonia.setProximoId(1);
         Habitante.setProximoId(1);
         GestorColonia.setProximoId(1);
         Administrador.setProximoId(1);
         Missao.setProximoId(1);
+        Descoberta.setProximoId(1);
 
         registarAdministrador("Administrador Principal", "admin@colonias.pt", "admin123");
 
@@ -519,6 +611,10 @@ public class Sistema implements Serializable {
                 cEuropa.getId(), g2.getId());
         adicionarParticipanteMissao(m3.getId(), h4.getId());
         alterarEstadoMissao(m3.getId(), EstadoMissao.PLANEADA);
+
+        registarDescoberta(TipoDescoberta.RECURSO,
+                "Camada de gelo de água detetada a 3 metros de profundidade",
+                "15/11/2026", m1.getId(), h1.getId());
 
         sincronizarContadoresMissoes();
     }

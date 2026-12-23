@@ -33,10 +33,11 @@ public class MenuAdministrador {
             consola.escreverLinha("  1. Adicionar / Remover Habitantes e Gestores");
             consola.escreverLinha("  2. Criar e Gerir Colónias");
             consola.escreverLinha("  3. Monitorizar Progresso das Missões");
+            consola.escreverLinha("  4. Consultar Estatísticas");
             consola.escreverLinha("  0. Terminar sessão");
             consola.imprimirSeparador();
 
-            opcao = consola.lerInteiro("Escolha uma opção: ", 0, 3);
+            opcao = consola.lerInteiro("Escolha uma opção: ", 0, 4);
 
             switch (opcao) {
                 case 1:
@@ -47,6 +48,9 @@ public class MenuAdministrador {
                     break;
                 case 3:
                     monitorizarMissoes();
+                    break;
+                case 4:
+                    consultarEstatisticas();
                     break;
                 case 0:
                     consola.escreverLinha("Sessão de administrador terminada.");
@@ -430,6 +434,31 @@ public class MenuAdministrador {
         } else {
             consola.escreverErro("Não é possível remover (colónia inexistente ou com habitantes/missões associados).");
         }
+        consola.pausar();
+    }
+
+    private void consultarEstatisticas() {
+        sistema.sincronizarContadoresMissoes();
+        consola.imprimirSubcabecalho("ESTATÍSTICAS DO SISTEMA");
+        consola.escreverLinha("HABITANTES:");
+        for (Habitante h : sistema.listarHabitantes()) {
+            consola.escreverLinha(String.format("  - %s | Missões Realizadas: %d | Descobertas: %d",
+                    h.getNome(), h.getNumeroMissoesRealizadas(), h.getNumeroDescobertas()));
+        }
+        consola.imprimirSeparador();
+        consola.escreverLinha("COLÓNIAS:");
+        for (Colonia c : sistema.listarColonias()) {
+            consola.escreverLinha(String.format("  - %s | Missões Concluídas: %d",
+                    c.getNome(), c.getNumeroMissoesConcluidas()));
+        }
+        consola.imprimirSeparador();
+        consola.escreverLinha("GESTORES DE COLÓNIA:");
+        for (GestorColonia g : sistema.listarGestores()) {
+            consola.escreverLinha(String.format("  - %s | Missões Supervisionadas: %d",
+                    g.getNome(), g.getNumeroMissoesSupervisionadas()));
+        }
+        consola.imprimirSeparador();
+        consola.escreverLinha("Total de Descobertas registadas: " + sistema.listarDescobertas().size());
         consola.pausar();
     }
 

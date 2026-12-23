@@ -6,7 +6,7 @@ import backend.Habitante;
 import backend.Sistema;
 
 /**
- * Ponto de entrada da Etapa 4: autenticação de Gestor de Colónia e Administrador
+ * Ponto de entrada da Etapa 5: autenticação de Gestor de Colónia e Administrador
  * com acesso aos respetivos menus.
  */
 public class Main {
@@ -26,11 +26,12 @@ public class Main {
             consola.imprimirCabecalho("SISTEMA DE GESTÃO DE COLÓNIAS E MISSÕES PLANETÁRIAS");
             consola.escreverLinha("  1. Autenticar-se como Gestor de Colónia");
             consola.escreverLinha("  2. Autenticar-se como Administrador");
-            consola.escreverLinha("  3. Consultar contas registadas no sistema (Ajuda de Login)");
+            consola.escreverLinha("  3. Autenticar-se como Habitante");
+            consola.escreverLinha("  4. Consultar contas registadas no sistema (Ajuda de Login)");
             consola.escreverLinha("  0. Sair");
             consola.imprimirSeparador();
 
-            opcao = consola.lerInteiro("Escolha uma opção: ", 0, 3);
+            opcao = consola.lerInteiro("Escolha uma opção: ", 0, 4);
 
             switch (opcao) {
                 case 1:
@@ -40,6 +41,9 @@ public class Main {
                     loginAdministrador();
                     break;
                 case 3:
+                    loginHabitante();
+                    break;
+                case 4:
                     mostrarContasRegistadas();
                     break;
                 case 0:
@@ -81,6 +85,22 @@ public class Main {
 
         consola.escreverSucesso("Bem-vindo(a), " + admin.getNome() + "!");
         new MenuAdministrador(sistema, consola, admin).executar();
+    }
+
+    private void loginHabitante() {
+        consola.imprimirSubcabecalho("AUTENTICAÇÃO DE HABITANTE");
+        String identificador = consola.lerStringNaoVazia("Email ou ID do Habitante: ");
+        String password = consola.lerStringNaoVazia("Password: ");
+
+        Habitante habitante = sistema.autenticarHabitante(identificador, password);
+        if (habitante == null) {
+            consola.escreverErro("Credenciais inválidas.");
+            consola.pausar();
+            return;
+        }
+
+        consola.escreverSucesso("Bem-vindo(a), " + habitante.getNome() + "!");
+        new MenuHabitante(sistema, consola, habitante).executar();
     }
 
     private void mostrarContasRegistadas() {

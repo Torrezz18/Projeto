@@ -14,6 +14,8 @@ public abstract class Habitante extends Utilizador {
 
     private String profissao;
     private Colonia colonia;
+    private int numeroMissoesRealizadas;
+    private int numeroDescobertas;
 
     /**
      * Construtor por omissão/defeito.
@@ -48,6 +50,8 @@ public abstract class Habitante extends Utilizador {
         super(outro);
         this.profissao = outro.profissao;
         this.colonia = outro.colonia;
+        this.numeroMissoesRealizadas = outro.numeroMissoesRealizadas;
+        this.numeroDescobertas = outro.numeroDescobertas;
     }
 
     public static int getProximoId() {
@@ -57,6 +61,26 @@ public abstract class Habitante extends Utilizador {
     public static void setProximoId(int novoProximoId) {
         if (novoProximoId >= 1) {
             proximoId = novoProximoId;
+        }
+    }
+
+    public int getNumeroMissoesRealizadas() {
+        return numeroMissoesRealizadas;
+    }
+
+    public void setNumeroMissoesRealizadas(int numeroMissoesRealizadas) {
+        if (numeroMissoesRealizadas >= 0) {
+            this.numeroMissoesRealizadas = numeroMissoesRealizadas;
+        }
+    }
+
+    public int getNumeroDescobertas() {
+        return numeroDescobertas;
+    }
+
+    public void setNumeroDescobertas(int numeroDescobertas) {
+        if (numeroDescobertas >= 0) {
+            this.numeroDescobertas = numeroDescobertas;
         }
     }
 

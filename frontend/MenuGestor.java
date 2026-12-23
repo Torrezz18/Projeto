@@ -1,11 +1,13 @@
 package frontend;
 
 import backend.Colonia;
+import backend.Descoberta;
 import backend.EstadoMissao;
 import backend.GestorColonia;
 import backend.Habitante;
 import backend.Missao;
 import backend.Sistema;
+import backend.TipoDescoberta;
 import java.util.List;
 
 /**
@@ -33,10 +35,12 @@ public class MenuGestor {
             consola.escreverLinha("  2. Gerir equipa de missão (Adicionar / Remover participantes)");
             consola.escreverLinha("  3. Acompanhar o progresso e estado das missões");
             consola.escreverLinha("  4. Ver dados do Gestor");
+            consola.escreverLinha("  5. Registar descoberta numa missão");
+            consola.escreverLinha("  6. Consultar descobertas das minhas missões");
             consola.escreverLinha("  0. Terminar sessão");
             consola.imprimirSeparador();
 
-            opcao = consola.lerInteiro("Escolha uma opção: ", 0, 4);
+            opcao = consola.lerInteiro("Escolha uma opção: ", 0, 6);
 
             switch (opcao) {
                 case 1:
@@ -51,6 +55,12 @@ public class MenuGestor {
                 case 4:
                     verDadosGestor();
                     break;
+                case 5:
+                    registarDescoberta();
+                    break;
+                case 6:
+                    consultarDescobertas();
+                    break;
                 case 0:
                     consola.escreverLinha("Sessão de gestor terminada.");
                     break;
@@ -58,6 +68,73 @@ public class MenuGestor {
                     break;
             }
         } while (opcao != 0);
+    }
+
+    private void registarDescoberta() {
+        consola.imprimirSubcabecalho("REGISTAR DESCOBERTA");
+        List<Missao> missoes = sistema.listarMissoesPorGestor(gestorAutenticado.getId());
+        if (missoes.isEmpty()) {
+            consola.escreverErro("Não supervisiona nenhuma missão.");
+            consola.pausar();
+            return;
+        }
+        for (Missao m : missoes) {
+            consola.escreverLinha("  " + m.toString());
+        }
+        int idMissao = consola.lerInteiro("ID da Missão: ");
+        Missao missao = sistema.obterMissao(idMissao);
+        if (missao == null || missao.getGestorResponsavel().getId() != gestorAutenticado.getId()) {
+            consola.escreverErro("Missão inválida ou não supervisionada por si.");
+            consola.pausar();
+            return;
+        }
+        if (missao.getEstado() == EstadoMissao.PLANEADA || missao.getEquipaParticipante().isEmpty()) {
+            consola.escreverErro("A missão tem de estar em curso ou concluída e ter participantes.");
+            consola.pausar();
+            return;
+        }
+        for (Habitante h : missao.getEquipaParticipante()) {
+            consola.escreverLinha("  - " + h.toString());
+        }
+        int idHabitante = consola.lerInteiro("ID do Participante autor da descoberta: ");
+        if (!missao.temParticipante(idHabitante)) {
+            consola.escreverErro("Esse habitante não pertence à equipa.");
+            consola.pausar();
+            return;
+        }
+        TipoDescoberta[] tipos = TipoDescoberta.values();
+        for (int i = 0; i < tipos.length; i++) {
+            consola.escreverLinha("  " + (i + 1) + ". " + tipos[i].getDescricao());
+        }
+        TipoDescoberta tipo = tipos[consola.lerInteiro("Tipo de Descoberta: ", 1, tipos.length) - 1];
+        String descricao = consola.lerStringNaoVazia("Descrição: ");
+        String data = consola.lerStringNaoVazia("Data (dd/mm/aaaa): ");
+        while (Descoberta.validarData(data) == null) {
+            consola.escreverErro("Data inválida ou futura.");
+            data = consola.lerStringNaoVazia("Data (dd/mm/aaaa): ");
+        }
+        Descoberta nova = sistema.registarDescoberta(tipo, descricao, data, idMissao, idHabitante);
+        if (nova == null) {
+            consola.escreverErro("Não foi possível registar a descoberta.");
+        } else {
+            consola.escreverSucesso("Descoberta registada com ID " + nova.getId() + ".");
+        }
+        consola.pausar();
+    }
+
+    private void consultarDescobertas() {
+        consola.imprimirSubcabecalho("DESCOBERTAS DAS MINHAS MISSÕES");
+        int total = 0;
+        for (Missao m : sistema.listarMissoesPorGestor(gestorAutenticado.getId())) {
+            for (Descoberta d : sistema.listarDescobertasPorMissao(m.getId())) {
+                consola.escreverLinha("  " + d.toString());
+                total++;
+            }
+        }
+        if (total == 0) {
+            consola.escreverLinha("Ainda não existem descobertas registadas.");
+        }
+        consola.pausar();
     }
 
     private void criarNovaMissao() {
