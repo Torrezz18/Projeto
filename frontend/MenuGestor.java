@@ -339,6 +339,8 @@ public class MenuGestor {
 
         if (sistema.alterarEstadoMissao(idMissao, novoEstado)) {
             consola.escreverSucesso("Estado atualizado para '" + novoEstado.getDescricao() + "'.");
+        } else if (novoEstado == EstadoMissao.PLANEADA && !sistema.listarDescobertasPorMissao(idMissao).isEmpty()) {
+            consola.escreverErro("Não é possível voltar ao estado 'Planeada' porque a missão já tem descobertas registadas.");
         } else {
             consola.escreverErro("Não foi possível atualizar o estado.");
         }
@@ -363,19 +365,39 @@ public class MenuGestor {
             return;
         }
 
+        boolean designacaoAlterada = false;
+        boolean designacaoRecusada = false;
+        boolean objetivoAlterado = false;
+
         String novaDesig = consola.lerStringOpcional("Nova Designação [" + missao.getDesignacao() + "]: ");
         if (!novaDesig.isEmpty()) {
             if (sistema.existeDesignacaoNaColonia(novaDesig, missao)) {
-                consola.escreverErro("Já existe uma missão com essa designação na colónia. Designação mantida.");
-            } else {
+                consola.escreverErro("Já existe uma missão com essa designação na colónia. Designação recusada.");
+                designacaoRecusada = true;
+            } else if (!novaDesig.equals(missao.getDesignacao())) {
                 missao.setDesignacao(novaDesig);
+                designacaoAlterada = true;
             }
         }
         String novoObj = consola.lerStringOpcional("Novo Objetivo [" + missao.getObjetivo() + "]: ");
-        if (!novoObj.isEmpty()) {
+        if (!novoObj.isEmpty() && !novoObj.equals(missao.getObjetivo())) {
             missao.setObjetivo(novoObj);
+            objetivoAlterado = true;
         }
-        consola.escreverSucesso("Dados da missão atualizados.");
+
+        if (designacaoRecusada && objetivoAlterado) {
+            consola.escreverSucesso("Objetivo atualizado. A designação foi recusada por já existir na colónia.");
+        } else if (designacaoAlterada && objetivoAlterado) {
+            consola.escreverSucesso("Designação e objetivo da missão atualizados.");
+        } else if (designacaoAlterada) {
+            consola.escreverSucesso("Designação da missão atualizada.");
+        } else if (objetivoAlterado) {
+            consola.escreverSucesso("Objetivo da missão atualizado.");
+        } else if (designacaoRecusada) {
+            consola.escreverLinha("Os dados da missão mantiveram-se inalterados.");
+        } else {
+            consola.escreverLinha("Nenhuma alteração efetuada. Os dados mantiveram-se.");
+        }
         consola.pausar();
     }
 

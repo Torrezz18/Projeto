@@ -454,6 +454,9 @@ public class Sistema implements Serializable {
         if (m == null || novoEstado == null || m.getEstado() == EstadoMissao.CONCLUIDA) {
             return false;
         }
+        if (novoEstado == EstadoMissao.PLANEADA && !listarDescobertasPorMissao(idMissao).isEmpty()) {
+            return false;
+        }
         m.setEstado(novoEstado);
         sincronizarContadoresMissoes();
         return true;

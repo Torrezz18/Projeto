@@ -34,10 +34,11 @@ public class MenuAdministrador {
             consola.escreverLinha("  2. Criar e Gerir Colónias");
             consola.escreverLinha("  3. Monitorizar Progresso das Missões");
             consola.escreverLinha("  4. Consultar Estatísticas");
+            consola.escreverLinha("  5. Consultar contas registadas no sistema");
             consola.escreverLinha("  0. Terminar sessão");
             consola.imprimirSeparador();
 
-            opcao = consola.lerInteiro("Escolha uma opção: ", 0, 4);
+            opcao = consola.lerInteiro("Escolha uma opção: ", 0, 5);
 
             switch (opcao) {
                 case 1:
@@ -51,6 +52,9 @@ public class MenuAdministrador {
                     break;
                 case 4:
                     consultarEstatisticas();
+                    break;
+                case 5:
+                    consultarContasRegistadas();
                     break;
                 case 0:
                     consola.escreverLinha("Sessão de administrador terminada.");
@@ -397,21 +401,40 @@ public class MenuAdministrador {
             return;
         }
 
+        boolean nomeAlterado = false;
+        boolean nomeRecusado = false;
+        boolean planetaAlterado = false;
+
         String novoNome = consola.lerStringOpcional("Novo Nome [" + colonia.getNome() + "]: ");
-        if (!novoNome.isEmpty() && !novoNome.equalsIgnoreCase(colonia.getNome())) {
-            if (sistema.existeColoniaComNome(novoNome)) {
-                consola.escreverErro("Já existe outra colónia com esse nome. Nome mantido.");
-            } else {
+        if (!novoNome.isEmpty()) {
+            if (!novoNome.equalsIgnoreCase(colonia.getNome()) && sistema.existeColoniaComNome(novoNome)) {
+                consola.escreverErro("Já existe outra colónia com esse nome. Nome recusado.");
+                nomeRecusado = true;
+            } else if (!novoNome.equals(colonia.getNome())) {
                 colonia.setNome(novoNome);
+                nomeAlterado = true;
             }
         }
 
         String novoPlaneta = consola.lerStringOpcional("Novo Planeta [" + colonia.getPlaneta() + "]: ");
-        if (!novoPlaneta.isEmpty()) {
+        if (!novoPlaneta.isEmpty() && !novoPlaneta.equals(colonia.getPlaneta())) {
             colonia.setPlaneta(novoPlaneta);
+            planetaAlterado = true;
         }
 
-        consola.escreverSucesso("Dados da colónia atualizados.");
+        if (nomeRecusado && planetaAlterado) {
+            consola.escreverSucesso("Planeta atualizado. O nome foi recusado por já estar em uso.");
+        } else if (nomeAlterado && planetaAlterado) {
+            consola.escreverSucesso("Nome e planeta da colónia atualizados.");
+        } else if (nomeAlterado) {
+            consola.escreverSucesso("Nome da colónia atualizado.");
+        } else if (planetaAlterado) {
+            consola.escreverSucesso("Planeta da colónia atualizado.");
+        } else if (nomeRecusado) {
+            consola.escreverLinha("Os dados da colónia mantiveram-se inalterados.");
+        } else {
+            consola.escreverLinha("Nenhuma alteração efetuada. Os dados mantiveram-se.");
+        }
         consola.pausar();
     }
 
@@ -479,6 +502,30 @@ public class MenuAdministrador {
             for (Missao m : missoes) {
                 consola.escreverLinha("  " + m.toString());
             }
+        }
+        consola.pausar();
+    }
+
+    private void consultarContasRegistadas() {
+        consola.imprimirSubcabecalho("CONTAS REGISTADAS NO SISTEMA");
+        consola.escreverLinha("ADMINISTRADORES:");
+        for (Administrador a : sistema.listarAdministradores()) {
+            consola.escreverLinha(String.format("  - ID: %d | Email: %-28s | Nome: %s",
+                    a.getId(), a.getEmail(), a.getNome()));
+        }
+
+        consola.imprimirSeparador();
+        consola.escreverLinha("GESTORES DE COLÓNIA:");
+        for (GestorColonia g : sistema.listarGestores()) {
+            consola.escreverLinha(String.format("  - ID: %d | Email: %-28s | Nome: %s",
+                    g.getId(), g.getEmail(), g.getNome()));
+        }
+
+        consola.imprimirSeparador();
+        consola.escreverLinha("HABITANTES:");
+        for (Habitante h : sistema.listarHabitantes()) {
+            consola.escreverLinha(String.format("  - ID: %d | Email: %-28s | %-10s | Nome: %s",
+                    h.getId(), h.getEmail(), h.getProfissao(), h.getNome()));
         }
         consola.pausar();
     }

@@ -9,8 +9,8 @@ import backend.Habitante;
 import backend.Sistema;
 
 /**
- * Ponto de entrada da Etapa 6: autenticação de Gestor de Colónia e Administrador
- * com acesso aos respetivos menus.
+ * Ponto de entrada do sistema: autenticação de Gestor de Colónia,
+ * Administrador e Habitante com acesso aos respetivos menus e persistência de dados.
  */
 public class Main {
 
@@ -78,12 +78,11 @@ public class Main {
             consola.escreverLinha("  1. Autenticar-se como Gestor de Colónia");
             consola.escreverLinha("  2. Autenticar-se como Administrador");
             consola.escreverLinha("  3. Autenticar-se como Habitante");
-            consola.escreverLinha("  4. Consultar contas registadas no sistema (Ajuda de Login)");
-            consola.escreverLinha("  5. Guardar dados");
+            consola.escreverLinha("  4. Guardar dados");
             consola.escreverLinha("  0. Sair");
             consola.imprimirSeparador();
 
-            opcao = consola.lerInteiro("Escolha uma opção: ", 0, 5);
+            opcao = consola.lerInteiro("Escolha uma opção: ", 0, 4);
 
             switch (opcao) {
                 case 1:
@@ -99,9 +98,6 @@ public class Main {
                     guardar();
                     break;
                 case 4:
-                    mostrarContasRegistadas();
-                    break;
-                case 5:
                     if (guardar()) {
                         consola.escreverSucesso("Gravação concluída.");
                     }
@@ -162,30 +158,6 @@ public class Main {
 
         consola.escreverSucesso("Bem-vindo(a), " + habitante.getNome() + "!");
         new MenuHabitante(sistema, consola, habitante).executar();
-    }
-
-    private void mostrarContasRegistadas() {
-        consola.imprimirSubcabecalho("CONTAS REGISTADAS NO SISTEMA");
-        consola.escreverLinha("ADMINISTRADORES:");
-        for (Administrador a : sistema.listarAdministradores()) {
-            consola.escreverLinha(String.format("  - ID: %d | Email: %-28s | Nome: %s",
-                    a.getId(), a.getEmail(), a.getNome()));
-        }
-
-        consola.imprimirSeparador();
-        consola.escreverLinha("GESTORES DE COLÓNIA:");
-        for (GestorColonia g : sistema.listarGestores()) {
-            consola.escreverLinha(String.format("  - ID: %d | Email: %-28s | Nome: %s",
-                    g.getId(), g.getEmail(), g.getNome()));
-        }
-
-        consola.imprimirSeparador();
-        consola.escreverLinha("HABITANTES:");
-        for (Habitante h : sistema.listarHabitantes()) {
-            consola.escreverLinha(String.format("  - ID: %d | Email: %-28s | %-10s | Nome: %s",
-                    h.getId(), h.getEmail(), h.getProfissao(), h.getNome()));
-        }
-        consola.pausar();
     }
 
     public static void main(String[] args) {
