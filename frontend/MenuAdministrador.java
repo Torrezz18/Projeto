@@ -401,21 +401,40 @@ public class MenuAdministrador {
             return;
         }
 
+        boolean nomeAlterado = false;
+        boolean nomeRecusado = false;
+        boolean planetaAlterado = false;
+
         String novoNome = consola.lerStringOpcional("Novo Nome [" + colonia.getNome() + "]: ");
-        if (!novoNome.isEmpty() && !novoNome.equalsIgnoreCase(colonia.getNome())) {
-            if (sistema.existeColoniaComNome(novoNome)) {
-                consola.escreverErro("Já existe outra colónia com esse nome. Nome mantido.");
-            } else {
+        if (!novoNome.isEmpty()) {
+            if (!novoNome.equalsIgnoreCase(colonia.getNome()) && sistema.existeColoniaComNome(novoNome)) {
+                consola.escreverErro("Já existe outra colónia com esse nome. Nome recusado.");
+                nomeRecusado = true;
+            } else if (!novoNome.equals(colonia.getNome())) {
                 colonia.setNome(novoNome);
+                nomeAlterado = true;
             }
         }
 
         String novoPlaneta = consola.lerStringOpcional("Novo Planeta [" + colonia.getPlaneta() + "]: ");
-        if (!novoPlaneta.isEmpty()) {
+        if (!novoPlaneta.isEmpty() && !novoPlaneta.equals(colonia.getPlaneta())) {
             colonia.setPlaneta(novoPlaneta);
+            planetaAlterado = true;
         }
 
-        consola.escreverSucesso("Dados da colónia atualizados.");
+        if (nomeRecusado && planetaAlterado) {
+            consola.escreverSucesso("Planeta atualizado. O nome foi recusado por já estar em uso.");
+        } else if (nomeAlterado && planetaAlterado) {
+            consola.escreverSucesso("Nome e planeta da colónia atualizados.");
+        } else if (nomeAlterado) {
+            consola.escreverSucesso("Nome da colónia atualizado.");
+        } else if (planetaAlterado) {
+            consola.escreverSucesso("Planeta da colónia atualizado.");
+        } else if (nomeRecusado) {
+            consola.escreverLinha("Os dados da colónia mantiveram-se inalterados.");
+        } else {
+            consola.escreverLinha("Nenhuma alteração efetuada. Os dados mantiveram-se.");
+        }
         consola.pausar();
     }
 
