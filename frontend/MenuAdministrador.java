@@ -34,10 +34,11 @@ public class MenuAdministrador {
             consola.escreverLinha("  2. Criar e Gerir Colónias");
             consola.escreverLinha("  3. Monitorizar Progresso das Missões");
             consola.escreverLinha("  4. Consultar Estatísticas");
+            consola.escreverLinha("  5. Consultar contas registadas no sistema");
             consola.escreverLinha("  0. Terminar sessão");
             consola.imprimirSeparador();
 
-            opcao = consola.lerInteiro("Escolha uma opção: ", 0, 4);
+            opcao = consola.lerInteiro("Escolha uma opção: ", 0, 5);
 
             switch (opcao) {
                 case 1:
@@ -51,6 +52,9 @@ public class MenuAdministrador {
                     break;
                 case 4:
                     consultarEstatisticas();
+                    break;
+                case 5:
+                    consultarContasRegistadas();
                     break;
                 case 0:
                     consola.escreverLinha("Sessão de administrador terminada.");
@@ -479,6 +483,30 @@ public class MenuAdministrador {
             for (Missao m : missoes) {
                 consola.escreverLinha("  " + m.toString());
             }
+        }
+        consola.pausar();
+    }
+
+    private void consultarContasRegistadas() {
+        consola.imprimirSubcabecalho("CONTAS REGISTADAS NO SISTEMA");
+        consola.escreverLinha("ADMINISTRADORES:");
+        for (Administrador a : sistema.listarAdministradores()) {
+            consola.escreverLinha(String.format("  - ID: %d | Email: %-28s | Nome: %s",
+                    a.getId(), a.getEmail(), a.getNome()));
+        }
+
+        consola.imprimirSeparador();
+        consola.escreverLinha("GESTORES DE COLÓNIA:");
+        for (GestorColonia g : sistema.listarGestores()) {
+            consola.escreverLinha(String.format("  - ID: %d | Email: %-28s | Nome: %s",
+                    g.getId(), g.getEmail(), g.getNome()));
+        }
+
+        consola.imprimirSeparador();
+        consola.escreverLinha("HABITANTES:");
+        for (Habitante h : sistema.listarHabitantes()) {
+            consola.escreverLinha(String.format("  - ID: %d | Email: %-28s | %-10s | Nome: %s",
+                    h.getId(), h.getEmail(), h.getProfissao(), h.getNome()));
         }
         consola.pausar();
     }
