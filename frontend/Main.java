@@ -9,8 +9,8 @@ import backend.Habitante;
 import backend.Sistema;
 
 /**
- * Ponto de entrada da Etapa 6: autenticação de Gestor de Colónia e Administrador
- * com acesso aos respetivos menus.
+ * Ponto de entrada do sistema: autenticação de Gestor de Colónia,
+ * Administrador e Habitante com acesso aos respetivos menus e persistência de dados.
  */
 public class Main {
 
